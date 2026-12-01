@@ -1,0 +1,25 @@
+services:
+  app:
+    environment:
+      COOKIE_SECURE: "true"
+  traefik:
+    environment:
+      APP_HOST: ${APP_HOST:?Set APP_HOST in .env}
+    command:
+      - --entrypoints.web.address=:80
+      - --entrypoints.web.http.redirections.entrypoint.to=websecure
+      - --entrypoints.web.http.redirections.entrypoint.scheme=https
+      - --entrypoints.websecure.address=:443
+      - --providers.file.filename=/etc/traefik/dynamic.yaml
+      - --certificatesresolvers.production.acme.email=${ACME_EMAIL:?Set ACME_EMAIL in .env}
+      - --certificatesresolvers.production.acme.storage=/letsencrypt/acme.json
+      - --certificatesresolvers.production.acme.httpchallenge.entrypoint=web
+      - --log.level=INFO
+    ports: !override
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/production.yaml:/etc/traefik/dynamic.yaml:ro
+      - certificates:/letsencrypt
+volumes:
+  certificates:

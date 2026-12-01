@@ -1,0 +1,22 @@
+http:
+  routers:
+    portal:
+      rule: 'Host(`{{ env "APP_HOST" }}`)'
+      entryPoints: [websecure]
+      service: portal
+      middlewares: [rate, security]
+      tls:
+        certResolver: production
+  middlewares:
+    rate:
+      rateLimit:
+        average: 30
+        burst: 80
+    security:
+      headers:
+        stsSeconds: 31536000
+  services:
+    portal:
+      loadBalancer:
+        servers:
+          - url: http://app:3000

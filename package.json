@@ -1,0 +1,34 @@
+{
+  "name": "midpointlink",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MidPointLink property operations portal",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "test": "playwright test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/blendproperty/MidPointLink.git"
+  },
+  "bugs": {
+    "url": "https://github.com/blendproperty/MidPointLink/issues"
+  },
+  "homepage": "https://github.com/blendproperty/MidPointLink#readme",
+  "dependencies": {
+    "lucide-react": "1.85.0",
+    "next": "16.4.6",
+    "pg": "8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@types/node": "26.6.11",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "typescript": "7.0.2"
+  }
+}

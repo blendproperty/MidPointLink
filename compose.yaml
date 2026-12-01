@@ -1,0 +1,80 @@
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: midpoint
+      POSTGRES_USER: midpoint
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U midpoint -d midpoint"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    networks: [database]
+
+  migrate:
+    image: postgres:17-alpine
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - ./db/schema.sql:/schema.sql:ro
+    command: ["psql", "-h", "db", "-U", "midpoint", "-d", "midpoint", "-X", "-1", "-v", "ON_ERROR_STOP=1", "-f", "/schema.sql"]
+    networks: [database]
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgres://midpoint:${DB_PASSWORD}@db:5432/midpoint
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 6s
+      retries: 6
+    networks: [proxy, database]
+
+  traefik:
+    image: traefik:v3.7
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    command:
+      - --entrypoints.web.address=:80
+      - --providers.file.filename=/etc/traefik/dynamic.yaml
+      - --log.level=INFO
+    ports:
+      - "${WEB_BIND:-127.0.0.1}:${HTTP_PORT:-8080}:80"
+    volumes:
+      - ./deploy/local.yaml:/etc/traefik/dynamic.yaml:ro
+    networks: [proxy]
+
+  setup:
+    profiles: [tools]
+    build:
+      context: .
+      target: setup
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgres://midpoint:${DB_PASSWORD}@db:5432/midpoint
+    networks: [database]
+
+networks:
+  proxy:
+  database:
+    internal: true
+
+volumes:
+  database:

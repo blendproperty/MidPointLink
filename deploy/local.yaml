@@ -1,0 +1,17 @@
+http:
+  routers:
+    portal:
+      rule: PathPrefix(`/`)
+      entryPoints: [web]
+      service: portal
+      middlewares: [rate]
+  middlewares:
+    rate:
+      rateLimit:
+        average: 30
+        burst: 80
+  services:
+    portal:
+      loadBalancer:
+        servers:
+          - url: http://app:3000
